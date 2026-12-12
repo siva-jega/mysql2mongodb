@@ -1,18 +1,10 @@
-FROM centos:latest
+FROM python:3.11-slim
 
-# Install Python 3 and pip
-RUN yum update -y && \
-    yum install -y python3 \ 
-    python3-pip \
-    python3-devel \
-    mysql-devel \
-    gcc 
+# mysqlclient needs the MySQL client headers and a compiler
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends build-essential default-libmysqlclient-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN pip3 install flask pymongo mysqlclient
+RUN pip install --no-cache-dir flask pymongo mysqlclient
 
 WORKDIR /app
-
-#Bring shell for interactive action
-#ENTRYPOINT [ "python3" , "main.py"]
-
-CMD [sh]
