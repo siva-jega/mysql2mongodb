@@ -23,4 +23,19 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 15 --retry-delay 3 --retry-all-errors --max-time 10 http://localhost:5000/migrate | grep -F "Migration done for 4 rows"
           curl --fail --silent --show-error http://localhost:5000/migrate | grep -F "Migration done for 4 rows"
-          docker compose exec -T mongo mongosh --quiet migration_demo --eval 'assert.eq(4, db.employees.countDocuments({})); assert.eq("John", db.employees.findOne({_id: "salary:1"}).name)'
+          python - <<'PY'
+          from pymongo import MongoClient
+
+          with MongoClient("mongodb://127.0.0.1:27017", serverSelectionTimeoutMS=5000) as client:
+              employees = client.migration_demo.employees
+              actual = list(employees.find().sort("_id"))
+              expected = [
+                  {"_id": "salary:1", "name": "John", "salary": "1200.00"},
+                  {"_id": "salary:2", "name": "Smith", "salary": "800.00"},
+                  {"_id": "salary:3", "name": "Mary", "salary": "600.00"},
+                  {"_id": "salary:4", "name": "Lucy", "salary": "1000.00"},
+              ]
+              if actual != expected:
+                  raise SystemExit(f"Unexpected migration result: {actual!r}")
+              print("All four records match after two imports")
+          PY
