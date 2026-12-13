@@ -13,7 +13,16 @@ docker compose up --build
 MySQL loads [`sample.sql`](sample.sql) automatically the first time its volume is created (four employees with salaries). Then:
 
 - <http://localhost:5000/> returns `Hello World!`
-- <http://localhost:5000/migrate> copies the rows and returns `Migration done for 4 rows` (each call inserts them again)
+- <http://localhost:5000/migrate> copies the rows and returns `Migration done for 4 rows`
+
+Each salary row gets a stable MongoDB ID. Repeating a migration updates the same documents and can resume a partially failed run. Documents produced by earlier versions with generated IDs are left untouched. Deleting a source row does not delete its copy.
+
+Run the isolated tests with Python 3.11 and the MySQL client development headers installed.
+
+~~~bash
+python -m pip install flask pymongo mysqlclient mongomock pytest
+python -m pytest -q
+~~~
 
 Check the result in MongoDB:
 
